@@ -10,9 +10,16 @@ Making Blender faster and easier for AI to use, without losing any feature or pi
 - Making shapes the slow way (`bpy.ops`) vs the fast way (`bpy.data`), 2,000 cubes: 124 s vs 0.13 s. This speeds up scripts, not rendering.
 - 5,000 cubes on a 1-core machine: placing 0.35 s, opening 0.28 s, rendering 5.1 s. Keeping render data in memory: 4.4-4.7 s.
 
+## First profile (official Blender 5.3.1, GitHub runners)
+- 2,000 `bpy.ops` cubes: 75 s. Render x3: 24 s, denoiser library shows up high. Modifiers: 4.7 s, about 37% in OpenSubdiv. Files 5.6 s, animation 1.9 s, geometry 0.6 s.
+
+## Swarm and speed
+- `.github/workflows/swarm.yml`: 6 areas x 3 sizes = 18 parallel jobs, to show what grows badly with size.
+- `blender.yml` now uses ccache so later builds reuse compiled files (not yet measured).
+
 ## Hurdles
 - The chat sandbox (1 core, 3 GB) is too small to build Blender, so GitHub builds it.
-- This repo is private, so builds use your free monthly Actions minutes and a smaller machine.
+- The repo is public, so standard Actions runners are free. Up to 20 jobs run at once on the free plan.
 - The first build may fail (disk space, downloads, time limit).
 
 ## What is in here
@@ -22,7 +29,7 @@ Making Blender faster and easier for AI to use, without losing any feature or pi
 - Older tool: `sh build.sh` makes simple cube scenes from a text file, written in Rattle (unofficial prebuilt compiler, unverified, no proofs checked). It makes one joined object.
 
 ## What YOU do
-Nothing to code. Start a new chat and say: "check the blender-bench run in barryralphh/sceneforge and continue." If GitHub says you are out of Actions minutes, tell the chat.
+Nothing to code. Start a new chat and say: "check the blender-bench run in barryralphh/sceneforge and continue."
 
 ## The engine redo
 New target: redo the whole engine. A one-shot rewrite is not realistic for a codebase this big, so we replace one part at a time inside real Blender. Each new part must give the same results or pictures as the old one, pass a speed test, and have an off switch.
