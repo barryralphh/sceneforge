@@ -1,0 +1,95 @@
+//! sceneforge: a tiny scene script in, one OBJ out, built on all CPU cores.
+//! Lines: `cube X Y Z SIZE` | `grid NX NY GAP SIZE` | `stack X Y N SIZE` | `# comment`
+#![dialect(Rust)]
+
+use std::fmt::Write;
+
+#[derive(Clone, Copy)]
+struct Cube {
+    x: f64,
+    y: f64,
+    z: f64,
+    size: f64,
+}
+
+const CORNERS: [(f64, f64, f64); 8] = [
+    (-0.5, -0.5, -0.5), (0.5, -0.5, -0.5), (0.5, 0.5, -0.5), (-0.5, 0.5, -0.5),
+    (-0.5, -0.5, 0.5), (0.5, -0.5, 0.5), (0.5, 0.5, 0.5), (-0.5, 0.5, 0.5),
+];
+
+const FACES: [[usize; 4]; 6] = [
+    [1, 4, 3, 2], [5, 6, 7, 8], [1, 2, 6, 5], [2, 3, 7, 6], [3, 4, 8, 7], [4, 1, 5, 8],
+];
+
+fn num(words: &[&str], i: usize) -> Option<f64> {
+    words.get(i)?.parse::<f64>().ok()
+}
+
+fn expand(line: &str, out: &mut Vec<Cube>) -> Option<()> {
+    let w: Vec<&str> = line.split_whitespace().collect();
+    if w.is_empty() || w[0].starts_with("#") {
+        return Some(());
+    }
+    if w[0] == "cube" {
+        out.push(Cube { x: num(&w, 1)?, y: num(&w, 2)?, z: num(&w, 3)?, size: num(&w, 4)? });
+    } else if w[0] == "grid" {
+        let (nx, ny) = (num(&w, 1)? as usize, num(&w, 2)? as usize);
+        let (gap, size) = (num(&w, 3)?, num(&w, 4)?);
+        for i in 0..nx {
+            for j in 0..ny {
+                out.push(Cube { x: i as f64 * gap, y: j as f64 * gap, z: 0.0, size });
+            }
+        }
+    } else if w[0] == "stack" {
+        let (x, y, n) = (num(&w, 1)?, num(&w, 2)?, num(&w, 3)? as usize);
+        let size = num(&w, 4)?;
+        for k in 0..n {
+            out.push(Cube { x, y, z: k as f64 * size, size });
+        }
+    } else {
+        return None;
+    }
+    Some(())
+}
+
+fn mesh(cubes: &[Cube], first: usize) -> String {
+    let mut s = String::new();
+    for (n, c) in cubes.iter().enumerate() {
+        for &(dx, dy, dz) in CORNERS.iter() {
+            writeln!(s, "v {} {} {}", c.x + dx * c.size, c.y + dy * c.size, c.z + dz * c.size).unwrap();
+        }
+        let base = (first + n) * 8;
+        for f in FACES.iter() {
+            writeln!(s, "f {} {} {} {}", base + f[0], base + f[1], base + f[2], base + f[3]).unwrap();
+        }
+    }
+    s
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    if args.len() != 3 {
+        eprintln!("usage: sceneforge SCENE.txt OUT.obj");
+        std::process::exit(2);
+    }
+    let text = std::fs::read_to_string(args[1].as_str()).expect("cannot read scene");
+    let mut cubes: Vec<Cube> = Vec::new();
+    for (i, line) in text.lines().enumerate() {
+        if expand(line, &mut cubes).is_none() {
+            eprintln!("line {}: cannot parse: {}", i + 1, line);
+            std::process::exit(1);
+        }
+    }
+    let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1);
+    let chunk = cubes.len() / threads + 1;
+    let parts: Vec<String> = std::thread::scope(|scope| {
+        let handles: Vec<_> = cubes
+            .chunks(chunk)
+            .enumerate()
+            .map(|(i, part)| scope.spawn(move || mesh(part, i * chunk)))
+            .collect();
+        handles.into_iter().map(|h| h.join().unwrap()).collect()
+    });
+    std::fs::write(args[2].as_str(), parts.concat()).expect("cannot write OBJ");
+    println!("{} cubes, {} threads", cubes.len(), threads);
+}
