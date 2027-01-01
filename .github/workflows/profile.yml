@@ -1,0 +1,28 @@
+name: blender-profile
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/profile.yml", "profile/**"]
+jobs:
+  profile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        area: [operators, render, modifiers, geometry, files, animation]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender and perf
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y linux-tools-common linux-tools-$(uname -r) libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0
+          sudo sysctl -w kernel.perf_event_paranoid=-1 kernel.kptr_restrict=0
+          curl -sSfL https://download.blender.org/release/Blender5.3/blender-5.3.1-linux-x64.tar.xz | tar xJ
+      - name: Run and profile
+        run: |
+          ./blender-5.3.1-linux-x64/blender -b --factory-startup --python-exit-code 1 -P profile/run.py -- ${{ matrix.area }}
+          echo "=== SELF TIME"
+          perf report -i perf.data --no-children -g none --sort dso,sym --percent-limit 2 2>/dev/null
+          echo "=== WITH CHILDREN"
+          perf report -i perf.data --children -g none --sort sym --percent-limit 8 2>/dev/null
