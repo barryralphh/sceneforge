@@ -24,10 +24,15 @@ Making Blender faster and easier for AI to use, without losing any feature or pi
 ## What YOU do
 Nothing to code. Start a new chat and say: "check the blender-bench run in barryralphh/sceneforge and continue." If GitHub says you are out of Actions minutes, tell the chat.
 
+## The engine redo
+New target: redo the whole engine. A one-shot rewrite is not realistic for a codebase this big, so we replace one part at a time inside real Blender. Each new part must give the same results or pictures as the old one, pass a speed test, and have an off switch.
+
+Order: script operators and scene update (running now), rendering, modifiers and geometry, viewport drawing, loading.
+
 ## Next
 1. Check the run; fix build errors.
 2. Keep the patch only if it is faster and pictures match.
-3. Profile rendering (the slow part in our test), then modifiers, geometry, drawing, loading. One at a time, record results here.
+3. Profile rendering (the slow part in our 5,000-cube test), then redo its slowest piece. Record results here.
 
 ## Rules for the next session
 Small commits, keep this file under 500 words, report only measured numbers.
