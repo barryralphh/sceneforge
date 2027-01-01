@@ -1,7 +1,7 @@
 # sceneforge
 
 ## Goal
-Read the whole of Blender, find what makes it slow, write fixes in Rattle, make Blender faster and let AI build things in it quickly.
+Read the whole Blender source, find where it is slow, and make it fast: scripts, editing, loading and rendering. Keep every feature, the same depth and the same output quality, and make it easy for AI to use. Method: patch a Blender fork (not a rewrite), measure before and after, and compare renders to prove they match. New techniques are welcome if measured.
 
 ## Status: about 15/100
 **Blender itself is not faster yet.** Only the Python operator path was analysed; the window manager and OBJ I/O were barely searched. Cycles, modifiers, geometry, drawing and file loading are unread.
