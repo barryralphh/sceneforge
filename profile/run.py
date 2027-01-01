@@ -1,6 +1,7 @@
 import bpy, sys, os, time, signal, subprocess
 
 area = sys.argv[-1]
+S = float(os.environ.get("SCALE", "1"))
 sc = bpy.context.scene
 
 def clear():
@@ -32,10 +33,10 @@ def grid(n):
 clear()
 if area == "operators":
     def work():
-        for i in range(2000):
+        for i in range(int(2000 * S)):
             bpy.ops.mesh.primitive_cube_add(size=1, location=(i * 2, 0, 0))
 elif area == "render":
-    many(5000)
+    many(int(5000 * S))
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     cam.location = (99, 49, 300)
     sc.collection.objects.link(cam)
@@ -49,7 +50,7 @@ elif area == "render":
         for _ in range(3):
             bpy.ops.render.render()
 elif area == "modifiers":
-    o = grid(200)
+    o = grid(int(200 * S ** 0.5))
     o.modifiers.new("s", "SUBSURF").levels = 2
     d = o.modifiers.new("d", "DISPLACE")
     def work():
@@ -79,17 +80,17 @@ elif area == "geometry":
     o.modifiers.new("g", "NODES").node_group = g
     def work():
         for i in range(20):
-            dist.inputs["Density"].default_value = 500 + i
+            dist.inputs["Density"].default_value = (500 + i) * S
             bpy.context.view_layer.update()
 elif area == "files":
-    many(5000, unique=True)
+    many(int(5000 * S), unique=True)
     path = os.path.abspath("scene.blend")
     def work():
         for _ in range(5):
             bpy.ops.wm.save_as_mainfile(filepath=path)
             bpy.ops.wm.open_mainfile(filepath=path)
 elif area == "animation":
-    for i, o in enumerate(many(2000)):
+    for i, o in enumerate(many(int(2000 * S))):
         o.keyframe_insert("location", frame=1)
         o.location.z = i % 7
         o.keyframe_insert("location", frame=100)
@@ -104,6 +105,6 @@ time.sleep(2)
 assert p.poll() is None, "perf did not start"
 t = time.perf_counter()
 work()
-print("RESULT", area, round(time.perf_counter() - t, 3), "s", flush=True)
+print("RESULT", area, "scale", S, round(time.perf_counter() - t, 3), "s", flush=True)
 p.send_signal(signal.SIGINT)
 p.wait()
