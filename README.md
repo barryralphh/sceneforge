@@ -1,53 +1,46 @@
 # sceneforge
 
-CPU-first, AI-friendly scene building for Blender. An AI writes a few lines of scene script, a Rattle program turns it into one OBJ using every CPU core, and Blender imports it in one native step.
+## Goal
+Read the whole of Blender, find what makes it slow, write fixes in Rattle, make Blender faster and let AI build things in it quickly.
 
-This is a companion tool. It does not modify or include Blender's source.
+## Status: about 15/100
+**Blender itself is not faster yet.** Only the Python operator path was analysed; the window manager and OBJ I/O were barely searched. Cycles, modifiers, geometry, drawing and file loading are unread.
 
-## Quick start (x86-64 Linux with AVX2, git, curl)
+## What exists
+A Rattle program turns a short scene script into an OBJ, which Blender imports in one step.
 
 ```sh
-sh build.sh
+sh build.sh   # x86-64 Linux, AVX2, git, curl
 ./build/sceneforge scene.txt out.obj
-blender -b -P blender/sceneforge_load.py -- out.obj
+blender -b -P blender/sceneforge_load.py -- out.obj   # drop -b to view
 ```
 
-The loader does not save a .blend; run it without -b to see the result.
+Script lines: `cube X Y Z SIZE`, `grid NX NY GAP SIZE`, `stack X Y N SIZE`, `# comment`. Output is one mesh object.
 
-## Scene script
+## Finding
+Each Python `bpy.ops` call updates the view layer before it and, if it finishes, after it (`bpy_op_view_layer_update` in `source/blender/python/intern/bpy_operator_function.cc`, commit c35d1796). Loops slow down badly as scenes grow.
 
-| Line | Meaning |
-|---|---|
-| `cube X Y Z SIZE` | one cube |
-| `grid NX NY GAP SIZE` | NX by NY cubes on the ground |
-| `stack X Y N SIZE` | tower of N cubes |
-| `# text` | comment |
+Measured with `bpy` 4.5, headless, small sandbox (`bench/bench.py`):
 
-All cubes become ONE mesh object. Use the data API if you need separate objects.
-
-## Where Blender spends time
-
-Every `bpy.ops` call from Python runs a view layer (depsgraph) update before it and, if it finishes, after it. See `bpy_op_view_layer_update` in `source/blender/python/intern/bpy_operator_function.cc` (read at commit c35d1796). Each update costs more as the scene grows, so adding objects with `bpy.ops` in a loop slows down much faster than linearly.
-
-Measured with the `bpy` 4.5 module, headless, in a small cloud sandbox:
-
-| Objects | `bpy.ops` loop | data API |
+| Cubes | `bpy.ops` loop | `bpy.data` |
 |---|---|---|
 | 500 | 4.635 s | 0.027 s |
 | 1000 | 23.157 s | 0.067 s |
 | 2000 | 123.930 s | 0.129 s |
-| 10000 | not run | 0.851 s |
 
-sceneforge, 10,000 cubes: 0.026 s to write the OBJ (1 thread) and 0.034 s to import it, as one mesh object (not comparable one-to-one with separate objects).
+sceneforge, 10,000 cubes, 1 thread: 0.026 s to write, 0.034 s to import as one object.
 
-**Rule for AI-written scripts:** create with `bpy.data`, link objects, call `view_layer.update()` once.
+**AI scripts should create with `bpy.data` and call `view_layer.update()` once.**
 
-## The unofficial Rattle compiler
+## Next
+1. Analyse the unread areas, one folder at a time. Profile first, then record findings here.
+2. Patch Blender to batch updates across operator calls; build it and measure.
+3. Check whether Rattle code can be called from Blender's C++ before planning rewrites.
+4. More shapes, materials, separate objects, shortcuts.
+5. Test multi-core scaling.
 
-- Rattle is a Rust-like, dependently typed language. Upstream: https://github.com/anthropics/rattle (research preview, not maintained, not security audited).
-- We use an **unofficial prebuilt binary** from a third party: https://github.com/irhamuba/rattle-prebuilt, release `v0.0.0-3237c1496`. That repo says it is compiled from unmodified upstream commit `3237c1496` (Apache-2.0). We have not verified that claim.
-- `build.sh` checks the download against `rattle.sha256`. This detects a changed file; it does not prove the binary matches the source.
-- `build.sh` builds the standard library from source and uses `--unproved`: **no proofs are checked**, so there are no correctness or memory-safety guarantees.
-- Upstream warns against using Rattle for deployment or untrusted code.
-- `#![dialect(Rust)]` in `src/main.rt` lets the file use ordinary Rust-style code.
-- A clean build took about 14 s in the sandbox.
+## Rattle compiler (unofficial)
+Upstream: https://github.com/anthropics/rattle (research preview, not security audited). We use a third-party prebuilt binary: https://github.com/irhamuba/rattle-prebuilt, release `v0.0.0-3237c1496`. Its match to upstream source is unverified. `build.sh` checks its hash and builds with `--unproved`, so no proofs are checked. It builds and runs our program; don't spend time re-testing the compiler.
+
+## Rules for the next session
+Commit small working steps to `main`, update this file, keep it under 500 words, and report only measured numbers.
