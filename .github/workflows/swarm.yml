@@ -4,7 +4,16 @@ on:
   push:
     paths: [".github/workflows/swarm.yml"]
 jobs:
+  fetch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/cache@v4
+        with: {path: blender.tar.xz, key: blender-5.3.1-linux-x64}
+      - name: Download Blender once
+        run: test -f blender.tar.xz || { curl -sSfL --retry 8 --retry-delay 30 --retry-all-errors -o blender.part https://download.blender.org/release/Blender5.3/blender-5.3.1-linux-x64.tar.xz && mv blender.part blender.tar.xz; }
   profile:
+    needs: fetch
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
@@ -15,17 +24,19 @@ jobs:
         scale: ["0.5", "1", "2"]
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: {path: blender.tar.xz, key: blender-5.3.1-linux-x64}
       - name: Install Blender and perf
         run: |
           sudo apt-get update
           sudo apt-get install -y linux-tools-common linux-tools-$(uname -r) libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0
           sudo sysctl -w kernel.perf_event_paranoid=-1 kernel.kptr_restrict=0
-          curl -sSfL https://download.blender.org/release/Blender5.3/blender-5.3.1-linux-x64.tar.xz | tar xJ
+          tar xJf blender.tar.xz
       - name: Run and profile
         env: {SCALE: "${{ matrix.scale }}"}
         run: |
           ./blender-5.3.1-linux-x64/blender -b --factory-startup --python-exit-code 1 -P profile/run.py -- ${{ matrix.area }}
           echo "=== SELF TIME"
-          perf report -i perf.data --no-children -g none --sort dso,sym --percent-limit 2 2>/dev/null
+          perf report -i perf.data --no-children -g none --sort dso,sym --percent-limit 2 2>/dev/null || echo "no perf report (run may be too short)"
           echo "=== WITH CHILDREN"
-          perf report -i perf.data --children -g none --sort sym --percent-limit 8 2>/dev/null
+          perf report -i perf.data --children -g none --sort sym --percent-limit 8 2>/dev/null || echo "no perf report (run may be too short)"
