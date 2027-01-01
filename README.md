@@ -32,6 +32,9 @@ sceneforge, 10,000 cubes, 1 thread: 0.026 s to write, 0.034 s to import as one o
 
 **AI scripts should create with `bpy.data` and call `view_layer.update()` once.**
 
+## Render profile (bpy 4.5, 1 core, 5,000 linked cubes, Cycles 16 samples, 640x360)
+Create via `bpy.data` 0.35 s, save 0.008 s, load 0.28 s, render 5.1 s. Persistent data: 4.4-4.7 s (small gain). So rendering dominates this scene. Blender's C++ is not patched yet; building it needs a bigger machine than this 1-core, 3 GB sandbox.
+
 ## Next
 1. Analyse the unread areas, one folder at a time. Profile first, then record findings here.
 2. Patch Blender to batch updates across operator calls; build it and measure.
