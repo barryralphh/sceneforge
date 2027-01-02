@@ -45,6 +45,8 @@ jobs:
         run: |
           SCENEFORGE_LAZY_UPDATE=1 out/bin/blender -b --factory-startup --python-exit-code 1 -P bench/engine.py -- patched
           out/bin/blender -b --factory-startup --python-exit-code 1 -P bench/compare.py
+      - name: Operator safety check
+        run: out/bin/blender -b --factory-startup --python-exit-code 1 -P bench/safety.py
       - uses: actions/cache/save@v4
         if: always()
         with: {path: .ccache, key: "ccache-${{ github.run_id }}"}

@@ -4,23 +4,30 @@
 Making Blender faster and easier for AI to use, without losing any feature or picture quality. The goal: read the whole Blender source code, find where it is slow, and make it fast (scripts, editing, loading, rendering). We change real Blender instead of writing a cheap copy. New speed tricks are welcome if measured.
 
 ## Where we are
-**Blender itself is not proven faster yet.** Only a few parts of its code have been read. The first real engine test is on GitHub Actions (Actions tab, "blender-bench").
+**First real engine speedup is measured.** Only a few parts of Blender's code have been read.
 
-## What we learned
-- Making shapes the slow way (`bpy.ops`) vs the fast way (`bpy.data`), 2,000 cubes: 124 s vs 0.13 s. This speeds up scripts, not rendering.
-- 5,000 cubes on a 1-core machine: placing 0.35 s, opening 0.28 s, rendering 5.1 s. Keeping render data in memory: 4.4-4.7 s.
+Patched Blender built from source on GitHub (run "blender-bench"), 2,000 `bpy.ops` cubes:
 
-## First profile (official Blender 5.3.1, GitHub runners)
-- 2,000 `bpy.ops` cubes: 75 s. Render x3: 24 s, denoiser library shows up high. Modifiers: 4.7 s, about 37% in OpenSubdiv. Files 5.6 s, animation 1.9 s, geometry 0.6 s.
+| | normal | patched |
+|---|---|---|
+| create | 65.5 s | 0.21 s |
+| render | 1.66 s | 1.67 s |
 
-## Swarm and speed
-- `.github/workflows/swarm.yml`: 6 areas x 3 sizes = 18 parallel jobs, to show what grows badly with size.
-- `blender.yml` now uses ccache so later builds reuse compiled files (not yet measured).
+Object positions matched and max pixel difference was 0. This speeds up script creation only, not rendering. The fix is C++, not Rattle.
 
-## Hurdles
-- The chat sandbox (1 core, 3 GB) is too small to build Blender, so GitHub builds it.
-- The repo is public, so standard Actions runners are free. Up to 20 jobs run at once on the free plan.
-- The first build may fail (disk space, downloads, time limit).
+Use it: `with fast():` from `blender/sceneforge_fast.py`. `bench/safety.py` checks which operators behave differently inside it (result: see the latest run).
+
+## Profile (official Blender 5.3.1, "blender-swarm")
+| Area, size 0.5 / 1 / 2 | seconds |
+|---|---|
+| operators | 12 / 102 / 317 |
+| render | 8.4 / 7.6 / 13.9 |
+| files | 1.7 / 3.6 / 7.3 |
+| modifiers | 2.7 / 2.9 / 6.0 |
+| animation | 0.4 / 0.9 / 2.2 |
+| geometry | 0.2 / 0.3 / 1.0 |
+
+Modifiers spend about 30-38% in OpenSubdiv `EvalPatches`.
 
 ## What is in here
 - `.github/workflows/blender.yml`: builds normal Blender, times it, patches it, times it again, compares pictures.
@@ -37,9 +44,9 @@ New target: redo the whole engine. A one-shot rewrite is not realistic for a cod
 Order: script operators and scene update (running now), rendering, modifiers and geometry, viewport drawing, loading.
 
 ## Next
-1. Check the run; fix build errors.
-2. Keep the patch only if it is faster and pictures match.
-3. Profile rendering (the slow part in our 5,000-cube test), then redo its slowest piece. Record results here.
+1. Read the safety result; fix or document differing operators.
+2. OpenSubdiv `EvalPatches`: check whether it runs on one thread.
+3. Profile rendering with symbols.
 
 ## Rules for the next session
 Small commits, keep this file under 500 words, report only measured numbers.
