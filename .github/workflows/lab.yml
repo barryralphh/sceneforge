@@ -1,0 +1,70 @@
+name: blender-lab
+on:
+  workflow_dispatch:
+  push:
+    paths: ["lab/**", ".github/workflows/lab.yml"]
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        include:
+          - {name: operators-a, t: 1}
+          - {name: operators-a, t: 2}
+          - {name: operators-a, t: 4}
+          - {name: subdiv-limit, t: 1}
+          - {name: subdiv-limit, t: 4}
+          - {name: subdiv-nolimit, t: 1}
+          - {name: subdiv-nolimit, t: 4}
+          - {name: render-base, t: 1}
+          - {name: render-base, t: 2}
+          - {name: render-base, t: 4}
+          - {name: render-persist, t: 4}
+          - {name: render-nodenoise, t: 4}
+          - {name: render-adaptive, t: 4}
+          - {name: render-unique, t: 4}
+          - {name: files-plain, t: 4}
+          - {name: files-compress, t: 4}
+          - {name: geometry-a, t: 1}
+          - {name: geometry-a, t: 4}
+          - {name: animation-a, t: 1}
+          - {name: animation-a, t: 4}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: {path: blender.tar.xz, key: blender-5.3.1-linux-x64}
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0
+          test -f blender.tar.xz || curl -sSfL --retry 8 --retry-delay 30 --retry-all-errors -o blender.tar.xz https://download.blender.org/release/Blender5.3/blender-5.3.1-linux-x64.tar.xz
+          tar xJf blender.tar.xz
+      - name: Run
+        run: |
+          set -o pipefail
+          ./blender-5.3.1-linux-x64/blender -b --factory-startup -t ${{ matrix.t }} --python-exit-code 1 -P lab/lab.py -- ${{ matrix.name }} | tee out.txt
+          grep '^LAB' out.txt | sed "s/$/ threads=${{ matrix.t }} cpu=$(lscpu | sed -n 's/^Model name: *//p' | tr ' ' '_')/" > r-${{ matrix.name }}-${{ matrix.t }}.txt
+      - uses: actions/upload-artifact@v4
+        with: {name: "r-${{ matrix.name }}-${{ matrix.t }}", path: "r-*.txt"}
+  collect:
+    needs: run
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {path: parts, pattern: "r-*", merge-multiple: true}
+      - name: Save results in the repo
+        run: |
+          mkdir -p results
+          cat parts/*.txt | sort > results/lab.txt
+          cat results/lab.txt
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add results/lab.txt
+          git commit -m "results: lab run [skip ci]" && git pull --rebase && git push
