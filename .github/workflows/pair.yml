@@ -1,0 +1,24 @@
+name: blender-pair
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/pair.yml"]
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: {path: blender.tar.xz, key: blender-5.3.1-linux-x64}
+      - name: Same-machine render comparison
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0
+          test -f blender.tar.xz || curl -sSfL --retry 8 --retry-all-errors -o blender.tar.xz https://download.blender.org/release/Blender5.3/blender-5.3.1-linux-x64.tar.xz
+          tar xJf blender.tar.xz
+          for m in base nodenoise persist adaptive base; do
+            ./blender-5.3.1-linux-x64/blender -b --factory-startup --python-exit-code 1 -P lab/lab.py -- render-$m | grep '^LAB'
+          done
