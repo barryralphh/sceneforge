@@ -1,0 +1,66 @@
+name: blender-pgo
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/pgo.yml", "pgo/**"]
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    env: {CC: gcc-14, CXX: g++-14, CCACHE_DIR: "${{ github.workspace }}/.ccache", CCACHE_MAXSIZE: 5G, CCACHE_SLOPPINESS: "pch_defines,time_macros"}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk and install tools
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo apt-get update
+          sudo apt-get install -y ccache ninja-build git-lfs libx11-dev libxxf86vm-dev libxcursor-dev libxi-dev libxrandr-dev libxinerama-dev libegl-dev libwayland-dev wayland-protocols libxkbcommon-dev libdbus-1-dev
+          df -h .; nproc; free -g
+      - name: Get Blender source and libraries
+        run: |
+          git lfs install
+          git init -q blender && cd blender
+          git remote add origin https://projects.blender.org/blender/blender.git
+          git fetch -q --depth 1 origin c35d17966fd05539ba55575f70ab0ab8902bbff1
+          git checkout -q FETCH_HEAD
+          git lfs pull
+          git config submodule.lib/linux_x64.update checkout
+          git submodule update --init --depth 1 lib/linux_x64
+          git -C lib/linux_x64 lfs pull
+          rm -rf .git/modules/lib/linux_x64/lfs
+          df -h .
+      - uses: actions/cache/restore@v4
+        with: {path: .ccache, key: "ccache-${{ github.run_id }}", restore-keys: ccache-}
+      - name: Build normal Blender
+        run: |
+          sed -i '1i set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${SF_PGO}")' blender/intern/cycles/CMakeLists.txt
+          cmake -G Ninja -S blender -B out -C blender/build_files/cmake/config/blender_headless.cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DSF_PGO=
+          ninja -C out install
+          cp -a out/bin normal
+      - uses: actions/cache/save@v4
+        with: {path: .ccache, key: "ccache-${{ github.run_id }}-normal"}
+      - name: Build recording renderer and train
+        run: |
+          F="-fprofile-generate=$PWD/prof"
+          cmake -S blender -B out -DSF_PGO="$F" -DCMAKE_EXE_LINKER_FLAGS="$F" -DCMAKE_SHARED_LINKER_FLAGS="$F" -DCMAKE_MODULE_LINKER_FLAGS="$F"
+          ninja -C out install
+          out/bin/blender -b --factory-startup --python-exit-code 1 -P pgo/bench.py -- train x
+          echo "profile files: $(find prof -name '*.gcda' | wc -l)"
+          test -n "$(find prof -name '*.gcda' | head -1)"
+      - name: Build tuned renderer
+        run: |
+          F="-fprofile-use=$PWD/prof -fprofile-partial-training -fprofile-correction -Wno-missing-profile -Wno-coverage-mismatch"
+          cmake -S blender -B out -DSF_PGO="$F" -DCMAKE_EXE_LINKER_FLAGS= -DCMAKE_SHARED_LINKER_FLAGS= -DCMAKE_MODULE_LINKER_FLAGS=
+          ninja -C out install
+      - name: Compare on this machine
+        run: |
+          lscpu | grep 'Model name'
+          for round in 1 2; do
+            normal/blender -b --factory-startup --python-exit-code 1 -P pgo/bench.py -- test normal | grep '^PGO'
+            out/bin/blender -b --factory-startup --python-exit-code 1 -P pgo/bench.py -- test pgo | grep '^PGO'
+          done
+      - uses: actions/upload-artifact@v4
+        with: {name: pgo-profile, path: prof}
+      - uses: actions/cache/save@v4
+        if: always()
+        with: {path: .ccache, key: "ccache-${{ github.run_id }}"}
