@@ -35,13 +35,10 @@ So render settings give only about 10%.
 Web: an unmerged Blender PR (projects.blender.org/blender/blender/pulls/113382) threads more of subdivision; its author says the evaluator swap alone had little effect.
 
 ## What is in here
-- `.github/workflows/blender.yml`: builds normal Blender, times it, patches it, times it again, compares pictures.
-- `patches/lazy_update.py`: experiment. Stops Blender refreshing the scene after every script command. Off unless `SCENEFORGE_LAZY_UPDATE=1`. A script must refresh once before reading results, and some commands may misbehave.
-- `bench/`: the timing and picture checks.
-- Older tool: `sh build.sh` makes simple cube scenes from a text file, written in Rattle (unofficial prebuilt compiler, unverified, no proofs checked). It makes one joined object.
-
-## What YOU do
-Nothing to code. Start a new chat and say: "check the blender-bench run in barryralphh/sceneforge and continue."
+- `blender.yml`: builds Blender, patches it, compares times and pictures.
+- `patches/lazy_update.py`: the speedup, off unless `SCENEFORGE_LAZY_UPDATE=1`.
+- `bench/`, `lab/`: timing and checks.
+- `sh build.sh`: older Rattle cube-scene tool (unofficial compiler, unverified, no proofs checked).
 
 ## The engine redo
 New target: redo the whole engine. A one-shot rewrite is not realistic for a codebase this big, so we replace one part at a time inside real Blender. Each new part must give the same results or pictures as the old one, pass a speed test, and have an off switch.
