@@ -1,7 +1,7 @@
 # sceneforge
 
 ## What we are doing
-Making Blender faster and easier for AI to use, without losing any feature or picture quality. The goal: read the whole Blender source code, find where it is slow, and make it fast (scripts, editing, loading, rendering). We change real Blender instead of writing a cheap copy. New speed tricks are welcome if measured.
+Making Blender faster and easier for AI to use, without losing any feature or picture quality. The goal: read the whole Blender source code, find where it is slow, and make it fast (scripts, editing, loading, rendering). We change real Blender instead of writing a cheap copy. 
 
 ## Where we are
 **First real engine speedup is measured.** Only a few parts of Blender's code have been read.
@@ -47,7 +47,7 @@ Order: script operators and scene update (running now), rendering, modifiers and
 
 ## Next
 1. Dead end, do not retry: threaded subdivision. The TBB build failed (no `tbbEvaluator.h` in Blender's OpenSubdiv), and `subdiv_mesh.cc` already evaluates faces in `threading::parallel_for`, so splitting `EvalPatches` again is unlikely to help.
-2. Profile loading and rendering on a real heavy scene, then pick the next part from the numbers.
+2. Heavy scenes done (`results/heavy.txt`): loads under 0.6 s; many lights is the top render hotspot (unnamed); subdivision spends time building OpenSubdiv tables. Next: profile with symbols.
 3. Do not copy PR 113382's loop threading without checking for race conditions.
 
 ## Rules for the next session
