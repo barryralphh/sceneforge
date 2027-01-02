@@ -15,7 +15,7 @@ Patched Blender built from source on GitHub (run "blender-bench"), 2,000 `bpy.op
 
 Object positions matched and max pixel difference was 0. This speeds up script creation only, not rendering. The fix is C++, not Rattle.
 
-Use it: `with fast():` from `blender/sceneforge_fast.py`. `bench/safety.py` checks which operators behave differently inside it (result: see the latest run).
+Use it: `with fast():` from `blender/sceneforge_fast.py`. `bench/safety.py` checked 8 operators inside it: 8/8 gave the same result (later run: create 47.2 s to 0.28 s, pixel diff 0).
 
 ## Profile (Blender 5.3.1, GitHub runners)
 Script operators are the big cost (1000 cubes: 15-20 s, barely helped by more threads). Modifiers spend 30-38% in OpenSubdiv `EvalPatches`.
@@ -46,8 +46,8 @@ New target: redo the whole engine. A one-shot rewrite is not realistic for a cod
 Order: script operators and scene update (running now), rendering, modifiers and geometry, viewport drawing, loading.
 
 ## Next
-1. Read "blender-bench": SAFETY lines (is `fast()` safe per operator?).
-2. Read "blender-subdiv": SUBDIV lines. Keep `subdiv/tbb.py` only if faster with position diff 0. Its build may fail if OpenSubdiv lacks the TBB evaluator.
+1. Dead end, do not retry: threaded subdivision. The TBB build failed (no `tbbEvaluator.h` in Blender's OpenSubdiv), and `subdiv_mesh.cc` already evaluates faces in `threading::parallel_for`, so splitting `EvalPatches` again is unlikely to help.
+2. Profile loading and rendering on a real heavy scene, then pick the next part from the numbers.
 3. Do not copy PR 113382's loop threading without checking for race conditions.
 
 ## Rules for the next session
