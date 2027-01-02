@@ -1,0 +1,31 @@
+=== r-load-materials
+RESULT load materials best_s 0.329 file_MB 36.5
+cpu=INTEL(R) XEON(R) PLATINUM 8573C
+     4.79%  blender                     [.] 0x0000000001835e1c
+=== r-load-mixedbig
+RESULT load mixedbig best_s 0.396 file_MB 162.0
+cpu=Intel(R) Xeon(R) 6975P-C
+     3.94%  libtbb.so.12.17             [.] 0x00000000000339f3
+     3.49%  [kernel.kallsyms]           [k] do_user_addr_fault
+=== r-render-lights
+RESULT render lights best_s 4.177 file_MB 5.2
+cpu=AMD EPYC 9V74 80-Core Processor
+    18.31%  blender                                  [.] 0x0000000005f5ca1d
+=== r-render-mixedbig
+RESULT render mixedbig best_s 14.187 file_MB 162.0
+cpu=AMD EPYC 9V74 80-Core Processor
+     5.55%  blender                                  [.] 0x0000000005f5ca1d
+=== r-render-subsurf
+RESULT render subsurf best_s 5.586 file_MB 0.8
+cpu=Intel(R) Xeon(R) 6975P-C
+     9.70%  libosdCPU.so.3.7.0                       [.] void OpenSubdiv::v3_7_0::Far::internal::WeightTable<float>::AddWithWeight<float, OpenSubdiv::v3_7_0::Far::internal::WeightTable<float>::ScalarAccumulator>(int, int, float, OpenSubdiv::v3_7_0::Far::internal::WeightTable<float>::ScalarAccumulator)
+     8.61%  libosdCPU.so.3.7.0                       [.] void OpenSubdiv::v3_7_0::Far::internal::WeightTable<float>::merge<float, OpenSubdiv::v3_7_0::Far::internal::WeightTable<float>::ScalarAccumulator>(int, int, float, float, int, int, OpenSubdiv::v3_7_0::Far::internal::WeightTable<float>::ScalarAccumulator)
+=== r-render-textures
+RESULT render textures best_s 3.259 file_MB 155.3
+cpu=AMD EPYC 7763 64-Core Processor
+     4.18%  libOpenImageDenoise_device_cpu.so.2.5.0  [.] 0x00000000000746c6
+     3.94%  libOpenImageDenoise_device_cpu.so.2.5.0  [.] 0x00000000000746f0
+=== r-render-transparent
+RESULT render transparent best_s 5.616 file_MB 30.4
+cpu=AMD EPYC 7763 64-Core Processor
+     3.50%  libOpenImageDenoise_device_cpu.so.2.5.0  [.] 0x00000000000746c6
