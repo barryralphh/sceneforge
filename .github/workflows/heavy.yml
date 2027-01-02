@@ -37,8 +37,10 @@ jobs:
         run: |
           set -o pipefail
           ./blender-5.3.1-linux-x64/blender -b --factory-startup --python-exit-code 1 -P heavy/run.py -- ${{ matrix.stage }} ${{ matrix.kind }} | tee out.txt
+          set +e +o pipefail
           { grep '^RESULT' out.txt; echo "cpu=$(lscpu | sed -n 's/^Model name: *//p')"; perf report -i perf.data --no-children -g none --sort dso,sym --percent-limit 3 2>/dev/null | grep '%' | head -15; } > r-${{ matrix.stage }}-${{ matrix.kind }}.txt
           cat r-*.txt
+          grep -q '^RESULT' r-*.txt
       - uses: actions/upload-artifact@v4
         with: {name: "r-${{ matrix.stage }}-${{ matrix.kind }}", path: "r-*.txt"}
   collect:
