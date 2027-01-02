@@ -46,9 +46,9 @@ New target: redo the whole engine. A one-shot rewrite is not realistic for a cod
 Order: script operators and scene update (running now), rendering, modifiers and geometry, viewport drawing, loading.
 
 ## Next
-1. Read the safety result from "blender-bench".
-2. Operators: profile the patched build to find the next cost.
-3. Subdivision: try the parts of PR 113382 and measure.
+1. Read "blender-bench": SAFETY lines (is `fast()` safe per operator?).
+2. Read "blender-subdiv": SUBDIV lines. Keep `subdiv/tbb.py` only if faster with position diff 0. Its build may fail if OpenSubdiv lacks the TBB evaluator.
+3. Do not copy PR 113382's loop threading without checking for race conditions.
 
 ## Rules for the next session
 Small commits, keep this file under 500 words, report only measured numbers.
