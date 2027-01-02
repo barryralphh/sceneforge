@@ -1,0 +1,41 @@
+#![dialect(Rust)]
+const NT: usize = 1024;
+const NR: usize = 50000;
+#[derive(Clone, Copy)]
+struct Tri { ax: f32, ay: f32, az: f32, bx: f32, by: f32, bz: f32, cx: f32, cy: f32, cz: f32 }
+fn rnd(s: &mut u64) -> f32 {
+    *s = (*s * 1664525 + 1013904223) % 4294967296;
+    ((*s >> 8) as f32) / 16777216.0
+}
+fn main() {
+    let mut s: u64 = 12345;
+    let mut tris: Vec<Tri> = Vec::new();
+    for _ in 0..NT {
+        let ax = rnd(&mut s) * 10.0; let ay = rnd(&mut s) * 10.0; let az = rnd(&mut s) * 10.0;
+        let bx = rnd(&mut s) * 2.0 - 1.0; let by = rnd(&mut s) * 2.0 - 1.0; let bz = rnd(&mut s) * 2.0 - 1.0;
+        let cx = rnd(&mut s) * 2.0 - 1.0; let cy = rnd(&mut s) * 2.0 - 1.0; let cz = rnd(&mut s) * 2.0 - 1.0;
+        tris.push(Tri { ax, ay, az, bx, by, bz, cx, cy, cz });
+    }
+    let mut hits: u64 = 0;
+    let mut sum: u64 = 0;
+    for _ in 0..NR {
+        let ox = rnd(&mut s) * 10.0; let oy = rnd(&mut s) * 10.0; let oz: f32 = -5.0;
+        let dx = rnd(&mut s) - 0.5; let dy = rnd(&mut s) - 0.5; let dz: f32 = 1.0;
+        let mut best: f32 = 1e30;
+        for t in tris.iter() {
+            let px = dy * t.cz - dz * t.cy; let py = dz * t.cx - dx * t.cz; let pz = dx * t.cy - dy * t.cx;
+            let det = t.bx * px + t.by * py + t.bz * pz;
+            if det < 1e-7 && det > -1e-7 { continue; }
+            let inv = 1.0 / det; let sx = ox - t.ax; let sy = oy - t.ay; let sz = oz - t.az;
+            let u = (sx * px + sy * py + sz * pz) * inv;
+            if u < 0.0 || u > 1.0 { continue; }
+            let qx = sy * t.bz - sz * t.by; let qy = sz * t.bx - sx * t.bz; let qz = sx * t.by - sy * t.bx;
+            let v = (dx * qx + dy * qy + dz * qz) * inv;
+            if v < 0.0 || u + v > 1.0 { continue; }
+            let d = (t.cx * qx + t.cy * qy + t.cz * qz) * inv;
+            if d > 0.0 && d < best { best = d; }
+        }
+        if best < 1e30 { hits += 1; sum += (best * 1000.0) as u64; }
+    }
+    println!("{} {}", hits, sum);
+}
