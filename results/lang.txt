@@ -1,0 +1,10 @@
+name median_seconds median_vs_c_gcc min_vs max_vs machines
+cpp_simd 0.0406 0.051 0.039 0.061 20
+ispc 0.0445 0.057 0.042 0.064 20
+zig 0.5736 0.745 0.713 0.777 20
+blood 0.5849 0.774 0.722 0.812 20
+c_clang 0.7830 0.995 0.977 1.065 20
+c_gcc 0.7866 1.000 1.000 1.000 20
+cpp_gcc 0.7820 1.000 0.988 1.021 20
+rattle 0.8103 1.033 0.986 1.067 20
+distinct answers: ['27596,221559603']
